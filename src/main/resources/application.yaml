@@ -1,3 +1,45 @@
 spring:
   application:
     name: notifiche-nis2
+  # Sviluppo: H2 su file, compatibile con PostgreSQL (stessi script SQL)
+  datasource:
+    url: jdbc:h2:file:./data/pw29db;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Lo schema lo crea solo Flyway: Hibernate verifica che le entità coincidano con il DDL
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  # Prototipo senza login: utente usato se la richiesta non ha l'header X-Utente
+  utente-default: referente.csirt
+
+---
+# Profilo "postgres" (Docker Compose e demo finale)
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pw29}
+    username: ${DB_USER:pw29}
+    password: ${DB_PASSWORD:pw29}
+  h2:
+    console:
+      enabled: false
