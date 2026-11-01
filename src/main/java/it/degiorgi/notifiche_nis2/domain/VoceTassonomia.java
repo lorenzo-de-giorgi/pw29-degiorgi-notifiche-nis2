@@ -22,7 +22,7 @@ public class VoceTassonomia {
     @JoinColumn(name = "padre_id")
     private VoceTassonomia padre;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = 100)
     private String codice;
 
     @Column(nullable = false, length = 1000)
