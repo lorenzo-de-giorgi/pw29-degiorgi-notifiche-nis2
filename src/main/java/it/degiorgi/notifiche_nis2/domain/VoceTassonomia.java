@@ -41,7 +41,7 @@ public class VoceTassonomia {
     public String getDescrizione() { return descrizione; }
     public LivelloVoce getLivello() { return livello; }
 
-    /** Etichetta leggibile, es. "TT:MA > TT:MA-RA Ransomware". */
+    /** Etichetta leggibile, es. "malicious-code > malicious-code:ransomware Ransomware". */
     public String etichetta() {
         return (padre != null ? padre.getCodice() + " > " : "") + codice + " " + descrizione;
     }
