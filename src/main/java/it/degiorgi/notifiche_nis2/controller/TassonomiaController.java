@@ -2,6 +2,7 @@ package it.degiorgi.notifiche_nis2.controller;
 
 import it.degiorgi.notifiche_nis2.domain.VersioneTassonomia;
 import it.degiorgi.notifiche_nis2.domain.VoceTassonomia;
+import it.degiorgi.notifiche_nis2.export.MatriceCampi;
 import it.degiorgi.notifiche_nis2.service.TassonomiaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,5 +41,11 @@ public class TassonomiaController {
     @Operation(summary = "Esito della query di conteggio confrontato con il documento ufficiale")
     public Map<String, Object> conteggio() {
         return tassonomia.conteggio();
+    }
+
+    @GetMapping(value = "/matrice", produces = MediaType.TEXT_PLAIN_VALUE)
+    @Operation(summary = "Matrice campi x adempimento generata dal codice")
+    public String matrice() {
+        return MatriceCampi.markdown();
     }
 }
