@@ -38,4 +38,11 @@ public class DocumentoController {
                                      @RequestHeader(value = "X-Utente", required = false) String u) {
         return VistaDocumento.da(documenti.salvaBozza(id, tipo, dati, utente.da(u)));
     }
+
+    @PostMapping("/incidenti/{id}/documenti/{tipo}/invio")
+    @Operation(summary = "Valida e invia: il documento diventa immutabile")
+    public VistaDocumento invia(@PathVariable Long id, @PathVariable TipoDocumento tipo,
+                                @RequestHeader(value = "X-Utente", required = false) String u) {
+        return VistaDocumento.da(documenti.invia(id, tipo, utente.da(u)));
+    }
 }
