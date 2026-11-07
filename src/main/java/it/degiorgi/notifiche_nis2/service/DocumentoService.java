@@ -9,6 +9,7 @@ import it.degiorgi.notifiche_nis2.domain.TipoDocumento;
 import it.degiorgi.notifiche_nis2.dto.DatiDocumento;
 import it.degiorgi.notifiche_nis2.dto.RiclassificazioneInfo;
 import it.degiorgi.notifiche_nis2.exception.ConflittoException;
+import it.degiorgi.notifiche_nis2.exception.DocumentoIncompletoException;
 import it.degiorgi.notifiche_nis2.exception.RisorsaNonTrovataException;
 import it.degiorgi.notifiche_nis2.repository.DocumentoRepository;
 import jakarta.validation.ConstraintViolation;
@@ -112,6 +113,63 @@ public class DocumentoService {
         return salvato;
     }
 
+    // ------------------------------------------------------------------ invio
+
+    /**
+     * Valida la bozza con il gruppo dell'adempimento e la congela:
+     * snapshot JSON + hash SHA-256 + stato INVIATO. Da qui il documento è immutabile.
+     */
+    public Documento invia(Long incidenteId, TipoDocumento tipo, String utente) {
+        Incidente incidente = incidenti.trova(incidenteId);
+        verificaFlussoAttivo(incidente);
+
+        Documento doc = ultimo(incidenteId, tipo).filter(d -> !d.isInviato())
+                .orElseThrow(() -> new RisorsaNonTrovataException(
+                        "Nessuna bozza di " + tipo.getEtichetta() + " da inviare"));
+
+        TipoDocumento prerequisito = tipo.richiedeInviato();
+        if (prerequisito != null && notInviato(incidenteId, prerequisito)) {
+            throw new ConflittoException("Prima va inviata la " + prerequisito.getEtichetta());
+        }
+
+        DatiDocumento dati = leggi(doc.getContenuto());
+
+        List<String> mancanti = valida(tipo, dati);
+        if (!mancanti.isEmpty()) {
+            throw new DocumentoIncompletoException(tipo.name(), mancanti);
+        }
+
+        Classificazione classificazione = null;
+        LocalDateTime adesso = LocalDateTime.now();
+        doc.setInviatoIl(adesso);
+        doc.setStato(StatoDocumento.INVIATO);
+        doc.setClassificazione(classificazione);
+        doc.setContenuto(scrivi(dati));
+        doc.setAggiornatoIl(adesso);
+
+        audit.registra(utente, "INVIA_DOCUMENTO", "Documento", doc.getId(),
+                doc.getCodiceVersione() + " hash=" + doc.getHashSha256());
+        return doc;
+    }
+
+    /**
+     * Validazione differenziata: applica SOLO il gruppo dell'adempimento.
+     * Restituisce i campi mancanti (lista vuota = documento completo).
+     */
+    public List<String> valida(TipoDocumento tipo, DatiDocumento dati) {
+        Set<ConstraintViolation<DatiDocumento>> violazioni = validator.validate(dati, tipo.getGruppoValidazione());
+        List<String> mancanti = new ArrayList<>(violazioni.stream()
+                .map(v -> v.getPropertyPath().toString())
+                .sorted()
+                .toList());
+        if (tipo == TipoDocumento.RELAZIONE_FINALE
+                && dati.getStatoGestione() == DatiDocumento.StatoGestione.IN_CORSO) {
+            mancanti.add("statoGestione (incidente ancora in corso: inviare una RELAZIONE_PROGRESSI;"
+                    + " la relazione finale va inviata entro un mese dalla conclusione)");
+        }
+        return mancanti;
+    }
+
     // ------------------------------------------------------------------ supporto
 
     private void verificaFlussoAttivo(Incidente incidente) {
@@ -134,6 +192,11 @@ public class DocumentoService {
 
     private Optional<Documento> ultimo(Long incidenteId, TipoDocumento tipo) {
         return documenti.findByIncidenteIdAndTipoOrderByNumeroVersioneDesc(incidenteId, tipo).stream().findFirst();
+    }
+
+    private boolean notInviato(Long incidenteId, TipoDocumento tipo) {
+        return documenti.findFirstByIncidenteIdAndTipoAndStatoOrderByNumeroVersioneDesc(
+                incidenteId, tipo, StatoDocumento.INVIATO).isEmpty();
     }
 
     private LocalDateTime notificaInviataIl(Long incidenteId) {

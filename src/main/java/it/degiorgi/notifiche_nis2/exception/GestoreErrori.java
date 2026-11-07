@@ -22,6 +22,13 @@ public class GestoreErrori {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(DocumentoIncompletoException.class)
+    public ProblemDetail incompleto(DocumentoIncompletoException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        p.setProperty("campiMancanti", e.getCampiMancanti());
+        return p;
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail richiestaNonValida(IllegalArgumentException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
