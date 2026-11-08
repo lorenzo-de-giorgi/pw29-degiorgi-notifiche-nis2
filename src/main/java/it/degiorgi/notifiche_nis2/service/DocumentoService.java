@@ -274,6 +274,14 @@ public class DocumentoService {
 
         s.put("dati", dati);
 
+        // La relazione finale espone esplicitamente i cambi di classificazione:
+        // precedente, nuova, momento e motivazione.
+        if (d.getTipo() == TipoDocumento.RELAZIONE_FINALE) {
+            List<RiclassificazioneInfo> cambi = dati.getStoricoClassificazioni().stream()
+                    .filter(r -> r.codicePrecedente() != null)
+                    .toList();
+            s.put("riclassificazioni", cambi);
+        }
         return s;
     }
 
