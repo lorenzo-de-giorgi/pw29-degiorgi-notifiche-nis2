@@ -42,16 +42,19 @@ public class DocumentoService {
 
     private final DocumentoRepository documenti;
     private final IncidenteService incidenti;
+    private final ClassificazioneService classificazioni;
     private final ScadenzeService scadenze;
     private final AuditService audit;
     private final Validator validator;
     private final JsonMapper json;
 
     public DocumentoService(DocumentoRepository documenti, IncidenteService incidenti,
+                            ClassificazioneService classificazioni,
                             ScadenzeService scadenze,
                             AuditService audit, Validator validator, JsonMapper json) {
         this.documenti = documenti;
         this.incidenti = incidenti;
+        this.classificazioni = classificazioni;
         this.scadenze = scadenze;
         this.audit = audit;
         this.validator = validator;
@@ -91,6 +94,7 @@ public class DocumentoService {
         } else if (tipo.precedente() != null) {
             ultimo(incidenteId, tipo.precedente()).ifPresent(p -> dati.unisci(leggi(p.getContenuto())));
         }
+        compilaCampiDiSistema(incidenteId, dati);
         return dati;
     }
 
@@ -141,13 +145,14 @@ public class DocumentoService {
         }
 
         DatiDocumento dati = leggi(doc.getContenuto());
+        compilaCampiDiSistema(incidenteId, dati);
 
         List<String> mancanti = valida(tipo, dati);
         if (!mancanti.isEmpty()) {
             throw new DocumentoIncompletoException(tipo.name(), mancanti);
         }
 
-        Classificazione classificazione = null;
+        Classificazione classificazione = classificazioni.corrente(incidenteId).orElse(null);
         LocalDateTime adesso = LocalDateTime.now();
         doc.setInviatoIl(adesso);
         doc.setStato(StatoDocumento.INVIATO);
@@ -188,6 +193,12 @@ public class DocumentoService {
             throw new ConflittoException("L'incidente " + incidente.getCodice()
                     + " non supera i criteri di significatività: il flusso di notifica non è attivo");
         }
+    }
+
+    private void compilaCampiDiSistema(Long incidenteId, DatiDocumento dati) {
+        dati.setClassificazioneCodice(classificazioni.corrente(incidenteId)
+                .map(c -> c.getVoce().getCodice()).orElse(null));
+        dati.setStoricoClassificazioni(classificazioni.storico(incidenteId));
     }
 
     private Documento nuovo(Incidente incidente, TipoDocumento tipo, int numeroVersione) {

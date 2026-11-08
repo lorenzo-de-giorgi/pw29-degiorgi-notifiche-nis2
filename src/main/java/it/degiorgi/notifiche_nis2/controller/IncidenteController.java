@@ -1,8 +1,12 @@
 package it.degiorgi.notifiche_nis2.controller;
 
+import it.degiorgi.notifiche_nis2.domain.Classificazione;
 import it.degiorgi.notifiche_nis2.domain.Incidente;
+import it.degiorgi.notifiche_nis2.dto.DettaglioIncidente;
 import it.degiorgi.notifiche_nis2.dto.EsitoValutazione;
 import it.degiorgi.notifiche_nis2.dto.NuovoIncidente;
+import it.degiorgi.notifiche_nis2.dto.RichiestaClassificazione;
+import it.degiorgi.notifiche_nis2.service.ClassificazioneService;
 import it.degiorgi.notifiche_nis2.service.IncidenteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,11 +24,14 @@ import java.util.Map;
 public class IncidenteController {
 
     private final IncidenteService incidenti;
+    private final ClassificazioneService classificazioni;
     private final UtenteCorrente utente;
 
     public IncidenteController(IncidenteService incidenti,
+                               ClassificazioneService classificazioni,
                                UtenteCorrente utente) {
         this.incidenti = incidenti;
+        this.classificazioni = classificazioni;
         this.utente = utente;
     }
 
@@ -43,9 +50,9 @@ public class IncidenteController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Dettaglio dell'incidente")
-    public Incidente dettaglio(@PathVariable Long id) {
-        return incidenti.trova(id);
+    @Operation(summary = "Dettaglio con scadenze, classificazioni e documenti")
+    public DettaglioIncidente dettaglio(@PathVariable Long id) {
+        return incidenti.dettaglio(id);
     }
 
     @PutMapping("/{id}")
@@ -60,5 +67,14 @@ public class IncidenteController {
     public EsitoValutazione valuta(@PathVariable Long id,
                                    @RequestHeader(value = "X-Utente", required = false) String u) {
         return incidenti.rivaluta(id, utente.da(u));
+    }
+
+    @PostMapping("/{id}/classificazioni")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Classifica o riclassifica l'incidente (voce della tassonomia vigente)")
+    public Map<String, Object> classifica(@PathVariable Long id, @Valid @RequestBody RichiestaClassificazione r,
+                                          @RequestHeader(value = "X-Utente", required = false) String u) {
+        Classificazione c = classificazioni.classifica(id, r.codiceVoce(), r.motivazione(), utente.da(u));
+        return Map.of("versione", c.getNumeroVersione(), "codice", c.getVoce().getCodice(), "tardiva", c.isTardiva());
     }
 }
