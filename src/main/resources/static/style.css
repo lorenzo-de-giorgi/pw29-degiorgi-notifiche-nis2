@@ -1,0 +1,255 @@
+:root {
+  --sfondo: #f6f7f9;
+  --carta: #fff;
+  --testo: #1d2329;
+  --quiet: #5b6570;
+  --bordo: #d9dee3;
+  --accento: #0b5cad;
+  --ok: #1f7a3d;
+  --errore: #b3261e;
+  --avviso: #9a6200;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--sfondo);
+  color: var(--testo);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--carta);
+  border-bottom: 1px solid var(--bordo);
+}
+
+h1 {
+  font-size: 19px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+
+nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+nav a {
+  margin-left: 8px;
+  color: var(--accento);
+}
+
+main {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 18px 24px 60px;
+}
+
+button {
+  font: inherit;
+  padding: 7px 12px;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  background: var(--carta);
+  cursor: pointer;
+}
+
+button.attivo, button.primario {
+  background: var(--accento);
+  color: #fff;
+  border-color: var(--accento);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--carta);
+  font-size: 14px;
+}
+
+th, td {
+  text-align: left;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--bordo);
+  vertical-align: top;
+}
+
+tbody tr.cliccabile {
+  cursor: pointer;
+}
+
+tbody tr.cliccabile:hover {
+  background: #eef3f9;
+}
+
+.scheda {
+  background: var(--carta);
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.colonne {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 800px) {
+  .colonne {
+    grid-template-columns: 1fr;
+  }
+}
+
+.griglia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+
+.griglia .largo {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  color: var(--testo);
+}
+
+label .obbl {
+  color: var(--errore);
+}
+
+input, select, textarea {
+  font: inherit;
+  padding: 7px 8px;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  color: var(--testo);
+  width: 100%;
+}
+
+.scheda select, .scheda textarea {
+  margin-bottom: 8px;
+}
+
+.passi {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.azioni {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.si {
+  background: #e1f3e7;
+  color: var(--ok);
+}
+
+.no {
+  background: #eceff2;
+  color: var(--quiet);
+}
+
+.ritardo {
+  background: #fbe4e2;
+  color: var(--errore);
+}
+
+.bozza {
+  background: #fff2d6;
+  color: var(--avviso);
+}
+
+.lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lista li {
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--bordo);
+}
+
+.piccola {
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.quiet {
+  color: var(--quiet);
+  margin: 2px 0 0;
+}
+
+.messaggio {
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  white-space: pre-line;
+}
+
+.messaggio.ok {
+  background: #e1f3e7;
+  color: var(--ok);
+}
+
+.messaggio.errore {
+  background: #fbe4e2;
+  color: var(--errore);
+}
+
+.nascosto {
+  display: none !important;
+}
+
+.bloccato {
+  opacity: .7;
+}
