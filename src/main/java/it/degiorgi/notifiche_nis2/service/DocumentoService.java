@@ -42,16 +42,19 @@ public class DocumentoService {
 
     private final DocumentoRepository documenti;
     private final IncidenteService incidenti;
+    private final ClassificazioneService classificazioni;
     private final ScadenzeService scadenze;
     private final AuditService audit;
     private final Validator validator;
     private final JsonMapper json;
 
     public DocumentoService(DocumentoRepository documenti, IncidenteService incidenti,
+                            ClassificazioneService classificazioni,
                             ScadenzeService scadenze,
                             AuditService audit, Validator validator, JsonMapper json) {
         this.documenti = documenti;
         this.incidenti = incidenti;
+        this.classificazioni = classificazioni;
         this.scadenze = scadenze;
         this.audit = audit;
         this.validator = validator;
@@ -64,6 +67,14 @@ public class DocumentoService {
     public Documento trova(Long documentoId) {
         return documenti.findById(documentoId)
                 .orElseThrow(() -> new RisorsaNonTrovataException("Documento " + documentoId + " non trovato"));
+    }
+
+    /** JSON strutturato: lo snapshot congelato se inviato, altrimenti la bozza corrente. */
+    @Transactional(readOnly = true)
+    public String json(Long documentoId) {
+        Documento d = trova(documentoId);
+        if (d.isInviato()) return d.getSnapshot();
+        return scrivi(costruisciSnapshot(d, leggi(d.getContenuto()), null));
     }
 
     /**
@@ -83,6 +94,7 @@ public class DocumentoService {
         } else if (tipo.precedente() != null) {
             ultimo(incidenteId, tipo.precedente()).ifPresent(p -> dati.unisci(leggi(p.getContenuto())));
         }
+        compilaCampiDiSistema(incidenteId, dati);
         return dati;
     }
 
@@ -133,18 +145,22 @@ public class DocumentoService {
         }
 
         DatiDocumento dati = leggi(doc.getContenuto());
+        compilaCampiDiSistema(incidenteId, dati);
 
         List<String> mancanti = valida(tipo, dati);
         if (!mancanti.isEmpty()) {
             throw new DocumentoIncompletoException(tipo.name(), mancanti);
         }
 
-        Classificazione classificazione = null;
+        Classificazione classificazione = classificazioni.corrente(incidenteId).orElse(null);
         LocalDateTime adesso = LocalDateTime.now();
         doc.setInviatoIl(adesso);
         doc.setStato(StatoDocumento.INVIATO);
         doc.setClassificazione(classificazione);
         doc.setContenuto(scrivi(dati));
+        String snapshot = scrivi(costruisciSnapshot(doc, dati, classificazione));
+        doc.setSnapshot(snapshot);
+        doc.setHashSha256(sha256(snapshot));
         doc.setAggiornatoIl(adesso);
 
         audit.registra(utente, "INVIA_DOCUMENTO", "Documento", doc.getId(),
@@ -179,6 +195,12 @@ public class DocumentoService {
         }
     }
 
+    private void compilaCampiDiSistema(Long incidenteId, DatiDocumento dati) {
+        dati.setClassificazioneCodice(classificazioni.corrente(incidenteId)
+                .map(c -> c.getVoce().getCodice()).orElse(null));
+        dati.setStoricoClassificazioni(classificazioni.storico(incidenteId));
+    }
+
     private Documento nuovo(Incidente incidente, TipoDocumento tipo, int numeroVersione) {
         Documento d = new Documento();
         d.setIncidente(incidente);
@@ -205,6 +227,64 @@ public class DocumentoService {
                 .map(Documento::getInviatoIl).orElse(null);
     }
 
+    /** Struttura del documento esportato in JSON (e base del PDF). */
+    private Map<String, Object> costruisciSnapshot(Documento d, DatiDocumento dati, Classificazione c) {
+        Incidente i = d.getIncidente();
+        Organizzazione o = i.getServizio().getOrganizzazione();
+        Map<String, Object> s = new LinkedHashMap<>();
+        s.put("schema", SCHEMA_SNAPSHOT);
+
+        Map<String, Object> documento = new LinkedHashMap<>();
+        documento.put("codiceVersione", d.getCodiceVersione());
+        documento.put("tipo", d.getTipo().name());
+        documento.put("adempimento", d.getTipo().getEtichetta());
+        documento.put("numeroVersione", d.getNumeroVersione());
+        documento.put("stato", d.getStato().name());
+        documento.put("scadenza", d.getScadenza());
+        documento.put("inviatoIl", d.getInviatoIl());
+        s.put("documento", documento);
+
+        Map<String, Object> org = new LinkedHashMap<>();
+        org.put("denominazione", o.getDenominazione());
+        org.put("settore", o.getSettore());
+        org.put("tipoSoggetto", o.getTipoSoggetto().name());
+        org.put("referenteCsirt", o.getReferenteCsirt());
+        s.put("organizzazione", org);
+
+        Map<String, Object> inc = new LinkedHashMap<>();
+        inc.put("codice", i.getCodice());
+        inc.put("titolo", i.getTitolo());
+        inc.put("servizioCoinvolto", i.getServizio().getNome());
+        inc.put("momentoConoscenza", i.getMomentoConoscenza());
+        inc.put("utentiImpattati", i.getUtentiImpattati());
+        inc.put("durataInterruzioneMinuti", i.getDurataInterruzioneMinuti());
+        inc.put("datiPersonaliCoinvolti", i.isDatiPersonaliCoinvolti());
+        inc.put("datiPagamentoCoinvolti", i.isDatiPagamentoCoinvolti());
+        inc.put("criteriSignificativitaSoddisfatti", i.getRegoleAttivate());
+        s.put("incidente", inc);
+
+        if (c != null) {
+            Map<String, Object> cl = new LinkedHashMap<>();
+            cl.put("versioneClassificazione", c.getNumeroVersione());
+            cl.put("codice", c.getVoce().getCodice());
+            cl.put("descrizione", c.getVoce().getDescrizione());
+            cl.put("versioneTassonomia", c.getVoce().getVersione().getCodice());
+            s.put("classificazione", cl);
+        }
+
+        s.put("dati", dati);
+
+        // La relazione finale espone esplicitamente i cambi di classificazione:
+        // precedente, nuova, momento e motivazione.
+        if (d.getTipo() == TipoDocumento.RELAZIONE_FINALE) {
+            List<RiclassificazioneInfo> cambi = dati.getStoricoClassificazioni().stream()
+                    .filter(r -> r.codicePrecedente() != null)
+                    .toList();
+            s.put("riclassificazioni", cambi);
+        }
+        return s;
+    }
+
     // Jackson 3: le eccezioni (JacksonException) sono unchecked, niente try/catch obbligatorio.
     private DatiDocumento leggi(String contenuto) {
         return json.readValue(contenuto, DatiDocumento.class);
@@ -212,5 +292,14 @@ public class DocumentoService {
 
     private String scrivi(Object valore) {
         return json.writeValueAsString(valore);
+    }
+
+    static String sha256(String testo) {
+        try {
+            byte[] h = MessageDigest.getInstance("SHA-256").digest(testo.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(h);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

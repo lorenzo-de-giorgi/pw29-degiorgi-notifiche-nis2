@@ -4,6 +4,7 @@ import it.degiorgi.notifiche_nis2.domain.Incidente;
 import it.degiorgi.notifiche_nis2.domain.TipoDocumento;
 import it.degiorgi.notifiche_nis2.dto.DatiDocumento;
 import it.degiorgi.notifiche_nis2.exception.DocumentoIncompletoException;
+import it.degiorgi.notifiche_nis2.service.ClassificazioneService;
 import it.degiorgi.notifiche_nis2.service.DocumentoService;
 import it.degiorgi.notifiche_nis2.service.IncidenteService;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ class ValidazioneAdempimentiTest {
 
     @Autowired IncidenteService incidenti;
     @Autowired DocumentoService documenti;
+    @Autowired ClassificazioneService classificazioni;
 
     @Test
     void preNotificaIncompletaRifiutata() {
@@ -44,6 +46,22 @@ class ValidazioneAdempimentiTest {
                 () -> documenti.invia(i.getId(), TipoDocumento.NOTIFICA, "test"));
         assertThat(e.getCampiMancanti()).contains("gravita", "impatto", "classificazioneCodice");
         assertThat(e.getCampiMancanti()).doesNotContain("origineMalevola"); // riusato dalla pre-notifica
+    }
+
+    @Test
+    void relazioneFinaleIncompletaRifiutata() {
+        Incidente i = incidenti.crea(Scenari.biglietteriaFerma(300), "test");
+        classificazioni.classifica(i.getId(), "malicious-code:ransomware", null, "test");
+        documenti.salvaBozza(i.getId(), TipoDocumento.PRE_NOTIFICA, Scenari.preNotificaCompleta(), "test");
+        documenti.invia(i.getId(), TipoDocumento.PRE_NOTIFICA, "test");
+        documenti.salvaBozza(i.getId(), TipoDocumento.NOTIFICA, Scenari.integrazioneNotifica(), "test");
+        documenti.invia(i.getId(), TipoDocumento.NOTIFICA, "test");
+
+        documenti.salvaBozza(i.getId(), TipoDocumento.RELAZIONE_FINALE, new DatiDocumento(), "test");
+        var e = assertThrows(DocumentoIncompletoException.class,
+                () -> documenti.invia(i.getId(), TipoDocumento.RELAZIONE_FINALE, "test"));
+        assertThat(e.getCampiMancanti()).contains("descrizioneDettagliata", "tipoMinacciaCausaOriginale",
+                "misureMitigazione", "statoGestione");
     }
 
     @Test
