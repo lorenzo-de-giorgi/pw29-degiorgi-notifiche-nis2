@@ -1,5 +1,7 @@
 package it.degiorgi.notifiche_nis2.controller;
 
+import it.degiorgi.notifiche_nis2.domain.EventoAudit;
+import it.degiorgi.notifiche_nis2.repository.EventoAuditRepository;
 import it.degiorgi.notifiche_nis2.repository.OrganizzazioneRepository;
 import it.degiorgi.notifiche_nis2.repository.RegolaSignificativitaRepository;
 import it.degiorgi.notifiche_nis2.repository.ServizioCriticoRepository;
@@ -21,12 +23,15 @@ public class ContestoController {
     private final OrganizzazioneRepository organizzazioni;
     private final ServizioCriticoRepository servizi;
     private final RegolaSignificativitaRepository regole;
+    private final EventoAuditRepository audit;
 
     public ContestoController(OrganizzazioneRepository organizzazioni, ServizioCriticoRepository servizi,
+                              EventoAuditRepository audit,
                               RegolaSignificativitaRepository regole) {
         this.organizzazioni = organizzazioni;
         this.servizi = servizi;
         this.regole = regole;
+        this.audit = audit;
     }
 
     @GetMapping("/contesto")
@@ -37,5 +42,11 @@ public class ContestoController {
         m.put("servizi", servizi.findAll());
         m.put("regole", regole.findByAttivaTrueOrderByCodice());
         return m;
+    }
+
+    @GetMapping("/audit")
+    @Operation(summary = "Ultime 200 operazioni registrate")
+    public List<EventoAudit> audit() {
+        return audit.findTop200ByOrderByIstanteDesc();
     }
 }
