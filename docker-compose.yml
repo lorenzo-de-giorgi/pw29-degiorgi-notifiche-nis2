@@ -1,0 +1,38 @@
+# Avvio con PostgreSQL: docker compose up --build
+# Applicazione su http://localhost:8080, database su localhost:5433
+# (5433 per non scontrarsi con un PostgreSQL già installato sul computer).
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pw29
+      POSTGRES_USER: pw29
+      POSTGRES_PASSWORD: pw29
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pw29 -d pw29"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: pw29
+      DB_USER: pw29
+      DB_PASSWORD: pw29
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
