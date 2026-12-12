@@ -7,12 +7,19 @@ export type TipoDocumento =
   | 'RELAZIONE_PROGRESSI'
   | 'RELAZIONE_FINALE';
 
-export const TIPI_DOCUMENTO: { tipo: TipoDocumento; etichetta: string }[] = [
-  { tipo: 'PRE_NOTIFICA', etichetta: 'Pre-notifica (24 ore)' },
-  { tipo: 'NOTIFICA', etichetta: 'Notifica (72 ore)' },
-  { tipo: 'RELAZIONE_INTERMEDIA', etichetta: 'Relazione intermedia' },
-  { tipo: 'RELAZIONE_PROGRESSI', etichetta: 'Relazione sui progressi' },
-  { tipo: 'RELAZIONE_FINALE', etichetta: 'Relazione finale' },
+/** I cinque adempimenti dell'art. 25, c. 5. "multiplo" = ammette più invii; "precedente" = da inviare prima. */
+export const TIPI_DOCUMENTO: {
+  tipo: TipoDocumento;
+  etichetta: string;
+  lettera: string;
+  multiplo: boolean;
+  precedente: TipoDocumento | null;
+}[] = [
+  { tipo: 'PRE_NOTIFICA', etichetta: 'Pre-notifica (24 ore)', lettera: 'lett. a', multiplo: false, precedente: null },
+  { tipo: 'NOTIFICA', etichetta: 'Notifica (72 ore)', lettera: 'lett. b', multiplo: false, precedente: 'PRE_NOTIFICA' },
+  { tipo: 'RELAZIONE_INTERMEDIA', etichetta: 'Relazione intermedia', lettera: 'lett. c', multiplo: true, precedente: 'NOTIFICA' },
+  { tipo: 'RELAZIONE_PROGRESSI', etichetta: 'Relazione sui progressi', lettera: 'lett. e', multiplo: true, precedente: 'NOTIFICA' },
+  { tipo: 'RELAZIONE_FINALE', etichetta: 'Relazione finale', lettera: 'lett. d', multiplo: false, precedente: 'NOTIFICA' },
 ];
 
 export type Valutazione = 'SI' | 'NO' | 'NON_NOTO';

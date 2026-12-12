@@ -1,0 +1,85 @@
+<a [routerLink]="['/incidenti', id()]" class="text-sm text-blue-700 hover:underline">← Torna all'incidente</a>
+
+<div class="mt-4 rounded-lg border border-slate-200 bg-white p-6">
+  <p class="text-xs uppercase text-slate-500">
+    {{ dettaglio()?.incidente?.codice }} · art. 25, c. 5, {{ info().lettera }}
+  </p>
+  <h2 class="mt-1 text-xl font-semibold text-slate-900">{{ info().etichetta }}</h2>
+  <p class="mt-1 text-sm text-slate-600">
+    I dati sono già precompilati dal documento precedente. I campi con <span class="text-red-600">*</span>
+    sono obbligatori per questo adempimento.
+  </p>
+
+  @if (bloccato()) {
+    <div class="mt-4 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
+      Documento già inviato: è immutabile e viene mostrato in sola lettura.
+    </div>
+  } @else if (precedenteMancante(); as prec) {
+    <div class="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      Puoi salvare la bozza, ma l'invio sarà possibile solo dopo aver inviato: {{ prec }}.
+    </div>
+  }
+
+  @if (errore(); as msg) {
+    <div class="mt-4 whitespace-pre-line rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ msg }}</div>
+  }
+  @if (messaggio(); as msg) {
+    <div class="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ msg }}</div>
+  }
+
+  @if (obbligatori().has('classificazioneCodice')) {
+    <div class="mt-4 rounded-md border border-slate-200 px-4 py-3 text-sm">
+      <span class="font-medium">Classificazione TC-ACN</span> <span class="text-red-600">*</span>:
+      @if (classificazione(); as c) {
+        <span class="font-mono">{{ c }}</span>
+        <span class="text-slate-500">(compilata dal sistema con la classificazione corrente)</span>
+      } @else {
+        <span class="text-red-700">mancante: classifica l'incidente dalla sua pagina prima dell'invio.</span>
+      }
+    </div>
+  }
+
+  <form [formGroup]="form" class="mt-6 space-y-5">
+    @for (c of campi; track c.nome) {
+      <div>
+        <label class="block text-sm font-medium" [for]="c.nome">
+          {{ c.etichetta }}
+          @if (obbligatorio(c)) {
+            <span class="text-red-600">*</span>
+          }
+        </label>
+        <p class="text-xs text-slate-500">{{ c.aiuto }}</p>
+        @switch (c.tipo) {
+          @case ('area') {
+            <textarea [id]="c.nome" [formControlName]="c.nome" rows="3"
+                      class="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                      [class]="evidenziato(c) ? 'border-red-500' : 'border-slate-300'"></textarea>
+          }
+          @default {
+            <select [id]="c.nome" [formControlName]="c.nome"
+                    class="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm sm:w-72"
+                    [class]="evidenziato(c) ? 'border-red-500' : 'border-slate-300'">
+              <option [ngValue]="null">—</option>
+              @for (o of opzioniDi(c); track o.valore) {
+                <option [value]="o.valore">{{ o.etichetta }}</option>
+              }
+            </select>
+          }
+        }
+      </div>
+    }
+  </form>
+
+  @if (!bloccato()) {
+    <div class="mt-8 flex gap-3 border-t border-slate-100 pt-6">
+      <button type="button" (click)="salvaBozza()" [disabled]="lavoro()"
+              class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">
+        Salva bozza
+      </button>
+      <button type="button" (click)="invia()" [disabled]="lavoro()"
+              class="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50">
+        Valida e invia
+      </button>
+    </div>
+  }
+</div>

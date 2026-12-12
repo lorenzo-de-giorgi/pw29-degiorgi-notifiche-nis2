@@ -122,6 +122,22 @@
     </section>
   </div>
 
+  <!-- Compilazione guidata degli adempimenti -->
+  @if (d.incidente.significativo) {
+    <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
+      <h3 class="text-sm font-semibold uppercase text-slate-500">Adempimenti</h3>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        @for (t of tipi; track t.tipo) {
+          <a [routerLink]="['/incidenti', d.incidente.id, 'documenti', t.tipo]"
+             class="rounded-md border border-slate-200 p-3 text-sm hover:border-blue-400 hover:bg-blue-50">
+            <span class="block font-medium text-slate-900">{{ t.etichetta }}</span>
+            <span class="text-xs text-slate-500">{{ t.lettera }} · {{ statoAdempimento(t.tipo) }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
   <!-- Documenti -->
   <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
     <h3 class="text-sm font-semibold uppercase text-slate-500">Documenti</h3>

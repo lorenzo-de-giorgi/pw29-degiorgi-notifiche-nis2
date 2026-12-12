@@ -51,7 +51,12 @@ export class DettaglioIncidente implements OnInit {
       .filter((g) => g.valori.length > 0);
   });
 
+  protected readonly tipi = TIPI_DOCUMENTO;
+
   ngOnInit(): void {
+    // Messaggio passato dalla pagina di compilazione dopo un invio riuscito.
+    const msg = history.state?.messaggio;
+    if (typeof msg === 'string') this.messaggio.set(msg);
     this.carica();
     this.api.tassonomia().subscribe((v) => this.voci.set(v));
   }
@@ -78,6 +83,13 @@ export class DettaglioIncidente implements OnInit {
       },
       error: (e) => this.errore.set(messaggioErrore(e)),
     });
+  }
+
+  /** Stato di un adempimento per i pulsanti della compilazione guidata. */
+  protected statoAdempimento(tipo: TipoDocumento): 'inviato' | 'bozza' | 'da fare' {
+    const docs = this.dettaglio()?.documenti.filter((d) => d.tipo === tipo) ?? [];
+    if (docs.some((d) => d.stato === 'INVIATO')) return 'inviato';
+    return docs.length ? 'bozza' : 'da fare';
   }
 
   protected etichetta(tipo: TipoDocumento): string {
