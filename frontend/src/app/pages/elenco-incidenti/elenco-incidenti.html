@@ -24,7 +24,7 @@
     </thead>
     <tbody class="divide-y divide-slate-100">
       @for (i of incidenti(); track i.id) {
-        <tr class="hover:bg-slate-50">
+        <tr [routerLink]="['/incidenti', i.id]" class="cursor-pointer hover:bg-slate-50">
           <td class="px-4 py-3 font-mono text-xs">{{ i.codice }}</td>
           <td class="px-4 py-3 font-medium text-slate-900">{{ i.titolo }}</td>
           <td class="px-4 py-3">{{ i.servizio.nome }}</td>

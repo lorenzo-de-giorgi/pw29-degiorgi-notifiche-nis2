@@ -1,0 +1,159 @@
+<a routerLink="/incidenti" class="text-sm text-blue-700 hover:underline">← Tutti gli incidenti</a>
+
+@if (errore(); as msg) {
+  <div class="mt-4 whitespace-pre-line rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ msg }}</div>
+}
+@if (messaggio(); as msg) {
+  <div class="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ msg }}</div>
+}
+
+@if (dettaglio(); as d) {
+  <!-- Intestazione -->
+  <div class="mt-4 rounded-lg border border-slate-200 bg-white p-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs text-slate-500">{{ d.incidente.codice }}</p>
+        <h2 class="mt-1 text-xl font-semibold text-slate-900">{{ d.incidente.titolo }}</h2>
+        @if (d.incidente.descrizione) {
+          <p class="mt-2 text-sm text-slate-600">{{ d.incidente.descrizione }}</p>
+        }
+      </div>
+      @if (d.incidente.significativo) {
+        <span class="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">Significativo</span>
+      } @else {
+        <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600">Non significativo</span>
+      }
+    </div>
+    <dl class="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div><dt class="text-slate-500">Servizio</dt><dd class="font-medium">{{ d.incidente.servizio.nome }}</dd></div>
+      <div>
+        <dt class="text-slate-500">Conoscenza (T0)</dt>
+        <dd class="font-medium">{{ d.incidente.momentoConoscenza | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt class="text-slate-500">Interruzione</dt>
+        <dd class="font-medium">{{ d.incidente.durataInterruzioneMinuti }} minuti</dd>
+      </div>
+      <div><dt class="text-slate-500">Utenti colpiti</dt><dd class="font-medium">{{ d.incidente.utentiImpattati }}</dd></div>
+    </dl>
+    @if (d.incidente.regoleAttivate) {
+      <p class="mt-4 text-sm text-slate-600">Regole soddisfatte: {{ d.incidente.regoleAttivate }}</p>
+    }
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <!-- Scadenze art. 25 c. 5 -->
+    <section class="rounded-lg border border-slate-200 bg-white p-6">
+      <h3 class="text-sm font-semibold uppercase text-slate-500">Scadenze (art. 25, c. 5)</h3>
+      <ul class="mt-3 divide-y divide-slate-100 text-sm">
+        @for (s of d.scadenze; track s.tipo) {
+          <li class="flex items-center justify-between py-2">
+            <span>{{ etichetta(s.tipo) }}</span>
+            <span>
+              <span class="text-slate-500">
+                {{ s.termine ? (s.termine | date: 'dd/MM/yyyy HH:mm') : 'un mese dall’invio della notifica' }}
+              </span>
+              @if (s.adempiuto) {
+                <span class="ml-2 font-semibold" [class]="s.inRitardo ? 'text-amber-700' : 'text-green-700'">
+                  {{ s.inRitardo ? 'inviato in ritardo' : 'adempiuto' }}
+                </span>
+              } @else if (s.inRitardo) {
+                <span class="ml-2 font-semibold text-red-700">scaduto</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <!-- Classificazione -->
+    <section class="rounded-lg border border-slate-200 bg-white p-6">
+      <h3 class="text-sm font-semibold uppercase text-slate-500">Classificazione TC-ACN</h3>
+      @if (classificazioneCorrente(); as c) {
+        <p class="mt-3 text-sm">
+          Attuale: <span class="font-mono">{{ c.codiceNuovo }}</span> – {{ c.descrizioneNuova }} (v{{ c.versione }})
+        </p>
+      } @else {
+        <p class="mt-3 text-sm text-slate-500">Incidente non ancora classificato.</p>
+      }
+
+      @if (d.incidente.significativo) {
+        <div class="mt-4 space-y-2">
+          <input [ngModel]="filtro()" (ngModelChange)="filtro.set($event)"
+                 placeholder="Cerca una voce (es. ransomware, phishing…)"
+                 class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+          <select [(ngModel)]="codiceScelto" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Seleziona una voce…</option>
+            @for (g of gruppi(); track g.predicato.codice) {
+              <optgroup [label]="g.predicato.descrizione">
+                @for (v of g.valori; track v.codice) {
+                  <option [value]="v.codice">{{ v.descrizione }} ({{ v.codice }})</option>
+                }
+              </optgroup>
+            }
+          </select>
+          @if (classificazioneCorrente()) {
+            <textarea [(ngModel)]="motivazione" rows="2"
+                      placeholder="Motivazione della riclassificazione (obbligatoria)"
+                      class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"></textarea>
+          }
+          <button type="button" (click)="classifica()" [disabled]="!codiceScelto"
+                  class="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50">
+            {{ classificazioneCorrente() ? 'Riclassifica' : 'Classifica' }}
+          </button>
+        </div>
+      }
+
+      @if (d.classificazioni.length) {
+        <h4 class="mt-6 text-xs font-semibold uppercase text-slate-500">Storico</h4>
+        <ol class="mt-2 space-y-1 text-sm">
+          @for (c of d.classificazioni; track c.versione) {
+            <li>
+              v{{ c.versione }} · <span class="font-mono text-xs">{{ c.codiceNuovo }}</span>
+              @if (c.tardiva) { <span class="font-semibold text-amber-700">(tardiva)</span> }
+              <span class="text-xs text-slate-500">
+                · {{ c.istante | date: 'dd/MM/yyyy HH:mm' }} · {{ c.utente }}
+                @if (c.motivazione) { · {{ c.motivazione }} }
+              </span>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  </div>
+
+  <!-- Documenti -->
+  <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">
+    <h3 class="text-sm font-semibold uppercase text-slate-500">Documenti</h3>
+    @if (d.documenti.length) {
+      <table class="mt-3 w-full text-left text-sm">
+        <thead class="text-xs uppercase text-slate-500">
+          <tr><th class="py-2">Documento</th><th>Versione</th><th>Stato</th><th>Inviato</th><th>SHA-256</th><th></th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (doc of d.documenti; track doc.id) {
+            <tr>
+              <td class="py-2">{{ etichetta(doc.tipo) }}</td>
+              <td class="font-mono text-xs">{{ doc.codiceVersione }}</td>
+              <td>{{ doc.stato === 'INVIATO' ? 'inviato' : 'bozza' }}</td>
+              <td>{{ doc.inviatoIl ? (doc.inviatoIl | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td class="font-mono text-xs" [title]="doc.hashSha256 ?? ''">
+                {{ doc.hashSha256 ? doc.hashSha256.slice(0, 12) + '…' : '—' }}
+              </td>
+              <td class="text-right">
+                @if (doc.stato === 'INVIATO') {
+                  <a [href]="urlPdf(doc.id)" target="_blank" class="text-blue-700 hover:underline">PDF</a> ·
+                  <a [href]="urlJson(doc.id)" target="_blank" class="text-blue-700 hover:underline">JSON</a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="mt-3 text-sm text-slate-500">Nessun documento ancora redatto.</p>
+    }
+  </section>
+} @else if (!errore()) {
+  <p class="mt-6 text-sm text-slate-500">Caricamento…</p>
+}
