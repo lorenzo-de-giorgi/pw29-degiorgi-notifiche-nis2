@@ -1,46 +1,55 @@
-<div class="mb-6 flex items-center justify-between">
-  <h2 class="text-xl font-semibold text-slate-900">Incidenti</h2>
-  <a
-    routerLink="/incidenti/nuovo"
-    class="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-    >+ Nuovo incidente</a
-  >
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="titolo-pagina">Incidenti</h1>
+    <p class="mt-1 text-tenue">
+      @if (caricamento()) {
+        Caricamento…
+      } @else {
+        {{ totale() }} {{ totale() === 1 ? 'registrato' : 'registrati' }}, di cui {{ significativi() }} {{ significativi() === 1 ? 'significativo' : 'significativi' }}
+      }
+    </p>
+  </div>
+  <a routerLink="/incidenti/nuovo" class="btn-primary"><ng-icon name="lucidePlus" aria-hidden="true" />Registra un incidente</a>
 </div>
 
 @if (errore(); as msg) {
-  <div class="mb-4 whitespace-pre-line rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ msg }}</div>
+  <div class="alert-error mt-6"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
 }
 
-<div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
-  <table class="w-full text-left text-sm">
-    <thead class="bg-slate-100 text-xs uppercase tracking-wide text-slate-500">
+<div class="pannello mt-6 overflow-x-auto p-0">
+  <table class="tabella">
+    <thead>
       <tr>
-        <th class="px-4 py-3">Codice</th>
-        <th class="px-4 py-3">Titolo</th>
-        <th class="px-4 py-3">Servizio</th>
-        <th class="px-4 py-3">Conoscenza (T0)</th>
-        <th class="px-4 py-3">Significativo</th>
+        <th>Codice</th>
+        <th>Titolo</th>
+        <th>Servizio</th>
+        <th>Conoscenza (T0)</th>
+        <th>Esito</th>
       </tr>
     </thead>
-    <tbody class="divide-y divide-slate-100">
+    <tbody>
       @for (i of incidenti(); track i.id) {
-        <tr [routerLink]="['/incidenti', i.id]" class="cursor-pointer hover:bg-slate-50">
-          <td class="px-4 py-3 font-mono text-xs">{{ i.codice }}</td>
-          <td class="px-4 py-3 font-medium text-slate-900">{{ i.titolo }}</td>
-          <td class="px-4 py-3">{{ i.servizio.nome }}</td>
-          <td class="px-4 py-3">{{ i.momentoConoscenza | date: 'dd/MM/yyyy HH:mm' }}</td>
-          <td class="px-4 py-3">
+        <tr [routerLink]="['/incidenti', i.id]" class="cursor-pointer hover:bg-fondo">
+          <td class="codice whitespace-nowrap">{{ i.codice }}</td>
+          <td class="font-semibold">{{ i.titolo }}</td>
+          <td>{{ i.servizio.nome }}</td>
+          <td class="whitespace-nowrap text-tenue">{{ i.momentoConoscenza | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="whitespace-nowrap">
             @if (i.significativo) {
-              <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">Sì</span>
+              <span class="font-semibold">Significativo</span>
             } @else {
-              <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">No</span>
+              <span class="esito-muted">Non significativo</span>
             }
           </td>
         </tr>
       } @empty {
         <tr>
-          <td colspan="5" class="px-4 py-10 text-center text-slate-500">
-            {{ caricamento() ? 'Caricamento…' : 'Nessun incidente registrato.' }}
+          <td colspan="5" class="py-12 text-center text-tenue">
+            @if (caricamento()) {
+              Caricamento…
+            } @else {
+              Nessun incidente registrato. <a routerLink="/incidenti/nuovo" class="link">Registra il primo.</a>
+            }
           </td>
         </tr>
       }

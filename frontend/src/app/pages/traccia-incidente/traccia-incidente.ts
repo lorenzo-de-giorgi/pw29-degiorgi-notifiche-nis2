@@ -1,3 +1,4 @@
+import { NgIcon } from '@ng-icons/core';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { DettaglioIncidente, RigaTraccia, TIPI_DOCUMENTO, TipoDocumento } from '
 /** Traccia degli invii: per ogni documento la classificazione vigente al momento dell'invio. */
 @Component({
   selector: 'app-traccia-incidente',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, NgIcon],
   templateUrl: './traccia-incidente.html',
 })
 export class TracciaIncidente implements OnInit {

@@ -1,3 +1,4 @@
+import { NgIcon } from '@ng-icons/core';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { CAMPI, Campo, OPZIONI } from './campi';
 
 @Component({
   selector: 'app-compilazione-adempimento',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, NgIcon],
   templateUrl: './compilazione-adempimento.html',
 })
 export class CompilazioneAdempimento implements OnInit {
@@ -70,6 +71,8 @@ export class CompilazioneAdempimento implements OnInit {
         for (const c of CAMPI) {
           if (matrice[this.tipo()].has(c.nome)) this.form.controls[c.nome].addValidators(Validators.required);
         }
+        this.form.updateValueAndValidity();
+        for (const ctrl of Object.values(this.form.controls)) ctrl.updateValueAndValidity({ emitEvent: false });
         if (this.bloccato()) this.form.disable();
       },
       error: (e) => this.errore.set(messaggioErrore(e)),
@@ -103,7 +106,9 @@ export class CompilazioneAdempimento implements OnInit {
   protected invia(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.errore.set('Compila i campi obbligatori evidenziati prima dell’invio.');
+      const mancanti = CAMPI.filter((c) => this.form.controls[c.nome].invalid).map((c) => c.nome);
+      this.errore.set(this.elencoMancanti(mancanti));
+      this.mostraErrore();
       return;
     }
     const id = +this.id();
@@ -132,9 +137,24 @@ export class CompilazioneAdempimento implements OnInit {
       },
       error: (e) => {
         this.lavoro.set(false);
-        this.mancantiServer.set(new Set(problema(e).campiMancanti ?? []));
-        this.errore.set(messaggioErrore(e));
+        const mancanti = problema(e).campiMancanti ?? [];
+        this.mancantiServer.set(new Set(mancanti));
+        this.errore.set(mancanti.length ? this.elencoMancanti(mancanti) : messaggioErrore(e));
+        this.mostraErrore();
       },
     });
+  }
+
+  /** Messaggio con le etichette leggibili dei campi mancanti, al posto dei nomi tecnici. */
+  private elencoMancanti(nomi: string[]): string {
+    const etichette = nomi.map((n) =>
+      n === 'classificazioneCodice' ? 'Classificazione TC-ACN' : (CAMPI.find((c) => c.nome === n)?.etichetta ?? n),
+    );
+    return ['Compila i campi obbligatori prima dell’invio:', ...etichette.map((e) => '• ' + e)].join('\n');
+  }
+
+  /** Riporta in vista il messaggio di errore, che sta in cima al modulo. */
+  private mostraErrore(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

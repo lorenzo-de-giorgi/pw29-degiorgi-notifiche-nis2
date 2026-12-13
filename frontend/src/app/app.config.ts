@@ -1,7 +1,9 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideIcons } from '@ng-icons/core';
 import { routes } from './app.routes';
+import { ICONE } from './core/icone';
 import { utenteInterceptor } from './core/utente.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -9,5 +11,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([utenteInterceptor])),
+    provideIcons(ICONE),
   ],
 };

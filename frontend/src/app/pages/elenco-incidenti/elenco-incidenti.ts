@@ -1,5 +1,6 @@
+import { NgIcon } from '@ng-icons/core';
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { messaggioErrore } from '../../core/errori';
@@ -7,7 +8,7 @@ import { Incidente } from '../../core/models';
 
 @Component({
   selector: 'app-elenco-incidenti',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, NgIcon],
   templateUrl: './elenco-incidenti.html',
 })
 export class ElencoIncidenti implements OnInit {
@@ -15,6 +16,9 @@ export class ElencoIncidenti implements OnInit {
   protected readonly incidenti = signal<Incidente[]>([]);
   protected readonly caricamento = signal(true);
   protected readonly errore = signal<string | null>(null);
+
+  protected readonly totale = computed(() => this.incidenti().length);
+  protected readonly significativi = computed(() => this.incidenti().filter((i) => i.significativo).length);
 
   ngOnInit(): void {
     this.api.incidenti().subscribe({

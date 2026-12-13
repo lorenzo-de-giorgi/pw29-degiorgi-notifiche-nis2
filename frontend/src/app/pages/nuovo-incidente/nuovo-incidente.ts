@@ -1,3 +1,4 @@
+import { NgIcon } from '@ng-icons/core';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,7 +15,7 @@ function adesso(): string {
 
 @Component({
   selector: 'app-nuovo-incidente',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, NgIcon],
   templateUrl: './nuovo-incidente.html',
 })
 export class NuovoIncidente implements OnInit {

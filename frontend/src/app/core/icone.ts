@@ -1,0 +1,38 @@
+import {
+  lucideArrowLeft,
+  lucideBraces,
+  lucideCheck,
+  lucideCircle,
+  lucideCircleAlert,
+  lucideCircleCheck,
+  lucideDownload,
+  lucideFileDown,
+  lucideHistory,
+  lucideLoaderCircle,
+  lucidePlus,
+  lucideRefreshCw,
+  lucideSave,
+  lucideSend,
+  lucideTag,
+  lucideTriangleAlert,
+} from '@ng-icons/lucide';
+
+/** Icone usate dall'interfaccia (set Lucide): registrate una sola volta in app.config.ts. */
+export const ICONE = {
+  lucideArrowLeft,
+  lucideBraces,
+  lucideCheck,
+  lucideCircle,
+  lucideCircleAlert,
+  lucideCircleCheck,
+  lucideDownload,
+  lucideFileDown,
+  lucideHistory,
+  lucideLoaderCircle,
+  lucidePlus,
+  lucideRefreshCw,
+  lucideSave,
+  lucideSend,
+  lucideTag,
+  lucideTriangleAlert,
+};

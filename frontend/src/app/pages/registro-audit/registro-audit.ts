@@ -1,3 +1,4 @@
+import { NgIcon } from '@ng-icons/core';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
@@ -7,7 +8,7 @@ import { EventoAudit } from '../../core/models';
 /** Registro di audit: tutte le azioni registrate dal backend, dalla più recente. */
 @Component({
   selector: 'app-registro-audit',
-  imports: [DatePipe],
+  imports: [DatePipe, NgIcon],
   templateUrl: './registro-audit.html',
 })
 export class RegistroAudit implements OnInit {
