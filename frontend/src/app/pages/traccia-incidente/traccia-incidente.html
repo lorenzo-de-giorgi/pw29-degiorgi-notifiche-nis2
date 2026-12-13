@@ -1,0 +1,54 @@
+<a [routerLink]="['/incidenti', id()]" class="link text-sm"><ng-icon name="lucideArrowLeft" aria-hidden="true" />Torna all'incidente</a>
+
+@if (errore(); as msg) {
+  <div class="alert-error mt-4"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
+}
+
+@if (incidente(); as inc) {
+  <header class="mt-4 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="codice">{{ inc.incidente.codice }}</p>
+      <h1 class="titolo-pagina mt-1">Traccia degli invii</h1>
+      <p class="mt-1 max-w-2xl text-tenue">
+        Per ogni documento inviato: la classificazione in vigore in quel momento e l'impronta SHA-256 del contenuto.
+      </p>
+    </div>
+    <a [href]="urlMarkdown()" target="_blank" class="btn-secondary"><ng-icon name="lucideDownload" aria-hidden="true" />Esporta in Markdown</a>
+  </header>
+
+  <div class="pannello mt-6 overflow-x-auto p-0">
+    @if (righe().length) {
+      <table class="tabella">
+        <thead>
+          <tr>
+            <th>Documento</th>
+            <th>Versione</th>
+            <th>Inviato</th>
+            <th>Classificazione all'invio</th>
+            <th>SHA-256</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of righe(); track r.documentoId) {
+            <tr>
+              <td class="whitespace-nowrap font-semibold">{{ etichetta(r.tipo) }}</td>
+              <td class="codice whitespace-nowrap">{{ r.codiceVersione }}</td>
+              <td class="whitespace-nowrap text-tenue">{{ r.inviatoIl ? (r.inviatoIl | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td>{{ r.classificazioneAllInvio ?? '—' }}</td>
+              <td class="hash" [title]="r.hashSha256 ?? ''">{{ r.hashSha256 ? r.hashSha256.slice(0, 12) + '…' : '—' }}</td>
+              <td class="whitespace-nowrap text-right">
+                <a [href]="urlPdf(r.documentoId)" target="_blank" class="link"><ng-icon name="lucideFileDown" aria-hidden="true" />PDF</a>
+                <a [href]="urlJson(r.documentoId)" target="_blank" class="link ml-4"><ng-icon name="lucideBraces" aria-hidden="true" />JSON</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="p-6 text-tenue">Nessun documento ancora inviato.</p>
+    }
+  </div>
+} @else if (!errore()) {
+  <p class="mt-6 text-tenue">Caricamento…</p>
+}

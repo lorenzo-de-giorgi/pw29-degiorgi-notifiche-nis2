@@ -1,0 +1,201 @@
+<a routerLink="/incidenti" class="link text-sm"><ng-icon name="lucideArrowLeft" aria-hidden="true" />Tutti gli incidenti</a>
+
+@if (errore(); as msg) {
+  <div class="alert-error mt-4"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
+}
+@if (messaggio(); as msg) {
+  <div class="alert-ok mt-4"><ng-icon name="lucideCircleCheck" aria-hidden="true" /><span>{{ msg }}</span></div>
+}
+
+@if (dettaglio(); as d) {
+  <!-- Intestazione -->
+  <header class="mt-4">
+    <p class="codice">{{ d.incidente.codice }}</p>
+    <h1 class="titolo-pagina mt-1">{{ d.incidente.titolo }}</h1>
+    @if (d.incidente.descrizione) {
+      <p class="mt-2 max-w-2xl">{{ d.incidente.descrizione }}</p>
+    }
+  </header>
+
+  <dl class="mt-6 grid border-y border-filo sm:grid-cols-2 lg:grid-cols-5">
+    <div class="py-3 lg:pr-4">
+      <dt class="text-sm text-tenue">Esito</dt>
+      <dd [class]="d.incidente.significativo ? 'font-semibold' : 'text-tenue'">
+        {{ d.incidente.significativo ? 'Significativo' : 'Non significativo' }}
+      </dd>
+    </div>
+    <div class="py-3 lg:border-l lg:border-filo lg:px-4">
+      <dt class="text-sm text-tenue">Servizio</dt>
+      <dd class="font-semibold">{{ d.incidente.servizio.nome }}</dd>
+    </div>
+    <div class="py-3 lg:border-l lg:border-filo lg:px-4">
+      <dt class="text-sm text-tenue">Conoscenza (T0)</dt>
+      <dd class="font-semibold">{{ d.incidente.momentoConoscenza | date: 'dd/MM/yyyy HH:mm' }}</dd>
+    </div>
+    <div class="py-3 lg:border-l lg:border-filo lg:px-4">
+      <dt class="text-sm text-tenue">Interruzione</dt>
+      <dd class="font-semibold">{{ d.incidente.durataInterruzioneMinuti }} minuti</dd>
+    </div>
+    <div class="py-3 lg:border-l lg:border-filo lg:pl-4">
+      <dt class="text-sm text-tenue">Utenti colpiti</dt>
+      <dd class="font-semibold">{{ d.incidente.utentiImpattati }}</dd>
+    </div>
+  </dl>
+  @if (d.incidente.regoleAttivate) {
+    <p class="mt-3 text-sm text-tenue">Regole soddisfatte: {{ d.incidente.regoleAttivate }}</p>
+  }
+
+  <!-- Percorso di notifica: gli adempimenti come fermate di una linea -->
+  @if (d.incidente.significativo) {
+    <section class="pannello mt-8">
+      <h2 class="titolo-sezione">Percorso di notifica</h2>
+      <p class="mt-1 text-sm text-tenue">Art. 25, comma 5. Apri una fermata per compilare il documento.</p>
+
+      <ol class="relative mt-8 grid gap-6 lg:grid-cols-5 lg:gap-2">
+        <!-- la linea: verticale su schermi stretti, orizzontale su quelli larghi -->
+        <span class="absolute top-2 bottom-2 left-[8px] w-[3px] bg-accento lg:top-[8px] lg:right-[10%] lg:bottom-auto lg:left-[10%] lg:h-[3px] lg:w-auto"
+              aria-hidden="true"></span>
+        @for (f of fermate(); track f.tipo) {
+          <li class="relative">
+            <a [routerLink]="['/incidenti', d.incidente.id, 'documenti', f.tipo]"
+               class="group flex gap-4 lg:flex-col lg:items-center lg:gap-3 lg:text-center">
+              <span class="relative z-10 h-[19px] w-[19px] shrink-0 rounded-full border-[3px]"
+                    [class]="f.stato === 'inviato' ? 'border-ok bg-ok'
+                           : f.stato === 'in ritardo' ? 'border-amber-600 bg-amber-600'
+                           : f.stato === 'scaduto' ? 'border-red-700 bg-red-50'
+                           : f.urgente ? 'border-red-700 bg-white'
+                           : f.vicina ? 'border-amber-600 bg-white'
+                           : f.stato === 'bozza' ? 'border-amber-600 bg-amber-50'
+                           : f.facoltativo ? 'border-[#b9c0ca] bg-white'
+                           : 'border-accento bg-white'"></span>
+              <span>
+                <span class="block font-semibold group-hover:text-accento group-hover:underline">{{ f.nome }}</span>
+                <span class="block text-sm text-tenue">
+                  {{ f.termine ? 'entro il ' + (f.termine | date: 'dd/MM HH:mm') : quando[f.tipo] }}
+                </span>
+                @if (f.mancano) {
+                  <span class="mt-0.5 block text-sm font-bold" [class]="f.urgente ? 'text-red-700' : f.vicina ? 'text-amber-700' : 'text-inchiostro'">
+                    {{ f.mancano }}
+                  </span>
+                } @else if (!(f.facoltativo && f.stato === 'da fare')) {
+                  <span class="mt-0.5 block text-sm"
+                        [class]="f.stato === 'inviato' ? 'esito-ok' : f.stato === 'in ritardo' || f.stato === 'bozza' ? 'esito-warn'
+                               : f.stato === 'scaduto' ? 'esito-danger' : 'esito-muted'">{{ f.stato }}</span>
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  <!-- Classificazione -->
+  <section class="pannello mt-6">
+    <h2 class="titolo-sezione">Classificazione secondo la tassonomia ACN</h2>
+    @if (classificazioneCorrente(); as c) {
+      <p class="mt-3">
+        <span class="text-lg font-semibold">{{ c.descrizioneNuova }}</span>
+        <span class="ml-2 text-tenue">{{ c.codiceNuovo }}, versione {{ c.versione }}</span>
+      </p>
+    } @else {
+      <p class="mt-2 text-tenue">L'incidente non è ancora classificato. La classificazione serve dalla notifica in poi.</p>
+    }
+
+    @if (d.incidente.significativo) {
+      <div class="mt-5 grid gap-3 border-t border-filo pt-5 md:grid-cols-2">
+        <div>
+          <label class="label" for="filtro-voci">Cerca una voce</label>
+          <input id="filtro-voci" [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" class="input"
+                 placeholder="Es. ransomware, phishing" />
+        </div>
+        <div>
+          <label class="label" for="voce">Voce</label>
+          <select id="voce" [(ngModel)]="codiceScelto" class="input">
+            <option value="">Seleziona una voce…</option>
+            @for (g of gruppi(); track g.predicato.codice) {
+              <optgroup [label]="g.predicato.descrizione">
+                @for (v of g.valori; track v.codice) {
+                  <option [value]="v.codice">{{ v.descrizione }} ({{ v.codice }})</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </div>
+        @if (classificazioneCorrente()) {
+          <div class="md:col-span-2">
+            <label class="label obbligatorio" for="motivazione">Motivazione della riclassificazione</label>
+            <textarea id="motivazione" [(ngModel)]="motivazione" rows="2" class="input"></textarea>
+          </div>
+        }
+        <div class="md:col-span-2">
+          <button type="button" (click)="classifica()" [disabled]="!codiceScelto" class="btn-primary">
+            <ng-icon [name]="classificazioneCorrente() ? 'lucideRefreshCw' : 'lucideTag'" aria-hidden="true" />
+            {{ classificazioneCorrente() ? 'Riclassifica' : 'Classifica' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (d.classificazioni.length) {
+      <h3 class="mt-6 font-semibold">Storico</h3>
+      <ol class="mt-2 divide-y divide-filo/70 border-y border-filo/70 text-sm">
+        @for (c of d.classificazioni; track c.versione) {
+          <li class="grid gap-x-4 py-2 sm:grid-cols-[3rem_1fr_auto]">
+            <span class="font-semibold">v{{ c.versione }}</span>
+            <span>
+              {{ c.descrizioneNuova }} <span class="text-tenue">({{ c.codiceNuovo }})</span>
+              @if (c.tardiva) { <span class="esito-warn ml-1">tardiva</span> }
+              @if (c.motivazione) { <span class="block text-tenue">“{{ c.motivazione }}”</span> }
+            </span>
+            <span class="text-tenue">{{ c.istante | date: 'dd/MM/yyyy HH:mm' }}, {{ c.utente }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  <!-- Documenti -->
+  <section class="pannello mt-6 p-0">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 px-6 pt-6 pb-3">
+      <h2 class="titolo-sezione">Documenti</h2>
+      @if (d.documenti.length) {
+        <a [routerLink]="['/incidenti', d.incidente.id, 'traccia']" class="link text-sm"><ng-icon name="lucideHistory" aria-hidden="true" />Vedi la traccia degli invii</a>
+      }
+    </div>
+    @if (d.documenti.length) {
+      <div class="overflow-x-auto">
+        <table class="tabella">
+          <thead>
+            <tr><th>Documento</th><th>Versione</th><th>Stato</th><th>Inviato</th><th>SHA-256</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (doc of d.documenti; track doc.id) {
+              <tr>
+                <td class="whitespace-nowrap font-semibold">{{ etichetta(doc.tipo) }}</td>
+                <td class="codice whitespace-nowrap">{{ doc.codiceVersione }}</td>
+                <td>
+                  <span [class]="doc.stato === 'INVIATO' ? 'esito-ok' : 'esito-warn'">
+                    {{ doc.stato === 'INVIATO' ? 'inviato' : 'bozza' }}
+                  </span>
+                </td>
+                <td class="whitespace-nowrap text-tenue">{{ doc.inviatoIl ? (doc.inviatoIl | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td class="hash" [title]="doc.hashSha256 ?? ''">{{ doc.hashSha256 ? doc.hashSha256.slice(0, 12) + '…' : '—' }}</td>
+                <td class="whitespace-nowrap text-right">
+                  @if (doc.stato === 'INVIATO') {
+                    <a [href]="urlPdf(doc.id)" target="_blank" class="link"><ng-icon name="lucideFileDown" aria-hidden="true" />PDF</a>
+                    <a [href]="urlJson(doc.id)" target="_blank" class="link ml-4"><ng-icon name="lucideBraces" aria-hidden="true" />JSON</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="px-6 pb-6 text-tenue">Nessun documento ancora redatto.</p>
+    }
+  </section>
+} @else if (!errore()) {
+  <p class="mt-6 text-tenue">Caricamento…</p>
+}

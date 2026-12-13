@@ -1,0 +1,58 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="titolo-pagina">Incidenti</h1>
+    <p class="mt-1 text-tenue">
+      @if (caricamento()) {
+        Caricamento…
+      } @else {
+        {{ totale() }} {{ totale() === 1 ? 'registrato' : 'registrati' }}, di cui {{ significativi() }} {{ significativi() === 1 ? 'significativo' : 'significativi' }}
+      }
+    </p>
+  </div>
+  <a routerLink="/incidenti/nuovo" class="btn-primary"><ng-icon name="lucidePlus" aria-hidden="true" />Registra un incidente</a>
+</div>
+
+@if (errore(); as msg) {
+  <div class="alert-error mt-6"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
+}
+
+<div class="pannello mt-6 overflow-x-auto p-0">
+  <table class="tabella">
+    <thead>
+      <tr>
+        <th>Codice</th>
+        <th>Titolo</th>
+        <th>Servizio</th>
+        <th>Conoscenza (T0)</th>
+        <th>Esito</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (i of incidenti(); track i.id) {
+        <tr [routerLink]="['/incidenti', i.id]" class="cursor-pointer hover:bg-fondo">
+          <td class="codice whitespace-nowrap">{{ i.codice }}</td>
+          <td class="font-semibold">{{ i.titolo }}</td>
+          <td>{{ i.servizio.nome }}</td>
+          <td class="whitespace-nowrap text-tenue">{{ i.momentoConoscenza | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="whitespace-nowrap">
+            @if (i.significativo) {
+              <span class="font-semibold">Significativo</span>
+            } @else {
+              <span class="esito-muted">Non significativo</span>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="py-12 text-center text-tenue">
+            @if (caricamento()) {
+              Caricamento…
+            } @else {
+              Nessun incidente registrato. <a routerLink="/incidenti/nuovo" class="link">Registra il primo.</a>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

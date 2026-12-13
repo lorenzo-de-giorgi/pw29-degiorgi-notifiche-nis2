@@ -16,3 +16,6 @@ data/
 
 ### macOS ###
 .DS_Store
+
+### Frontend compilato da Angular (npm run build) ###
+src/main/resources/static/

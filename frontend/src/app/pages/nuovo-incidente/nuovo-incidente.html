@@ -1,0 +1,100 @@
+@if (creato(); as i) {
+  <!-- Esito della valutazione di significatività -->
+  <div class="pannello max-w-2xl border-l-4" [class]="i.significativo ? 'border-l-accento' : 'border-l-filo'">
+    <p class="codice">{{ i.codice }}</p>
+    <h1 class="titolo-pagina mt-1">{{ i.titolo }}</h1>
+    @if (i.significativo) {
+      <p class="mt-4 text-lg font-semibold">L'incidente è significativo.</p>
+      <p class="mt-1">Il flusso di notifica al CSIRT Italia è attivo: la pre-notifica va inviata entro 24 ore.</p>
+      <p class="mt-3 text-tenue">Regole soddisfatte: {{ i.regoleAttivate }}</p>
+    } @else {
+      <p class="mt-4 text-lg font-semibold">L'incidente non è significativo.</p>
+      <p class="mt-1 text-tenue">Nessuna regola è soddisfatta, quindi non serve notificarlo. Resta comunque registrato.</p>
+    }
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a [routerLink]="['/incidenti', i.id]" class="btn-primary">Apri l'incidente</a>
+      <button type="button" (click)="nuovo()" class="btn-secondary"><ng-icon name="lucidePlus" aria-hidden="true" />Registra un altro incidente</button>
+    </div>
+  </div>
+} @else {
+  <h1 class="titolo-pagina">Nuovo incidente</h1>
+  <p class="mt-1 text-tenue">I dati inseriti qui vengono riusati in tutti i documenti di notifica.</p>
+
+  <div class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_18rem]">
+    <form [formGroup]="form" (ngSubmit)="crea()" class="pannello">
+      @if (errore(); as msg) {
+        <div class="alert-error mb-6"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
+      }
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="label obbligatorio" for="titolo">Titolo</label>
+          <input id="titolo" formControlName="titolo" class="input" [class.input-errore]="nonValido('titolo')"
+                 placeholder="Es. biglietteria online non disponibile" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="label" for="descrizione">Descrizione</label>
+          <textarea id="descrizione" formControlName="descrizione" rows="3" class="input"
+                    placeholder="Cosa è successo e come è stato rilevato"></textarea>
+        </div>
+
+        <div>
+          <label class="label obbligatorio" for="servizio">Servizio colpito</label>
+          <select id="servizio" formControlName="servizioCodice" class="input"
+                  [class.input-errore]="nonValido('servizioCodice')">
+            <option value="">Seleziona…</option>
+            @for (s of servizi(); track s.codice) {
+              <option [value]="s.codice">{{ s.nome }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="label obbligatorio" for="t0">Momento di conoscenza (T0)</label>
+          <input id="t0" type="datetime-local" formControlName="momentoConoscenza" class="input" />
+        </div>
+
+        <div>
+          <label class="label" for="durata">Durata dell'interruzione (minuti)</label>
+          <input id="durata" type="number" min="0" formControlName="durataInterruzioneMinuti" class="input" />
+        </div>
+
+        <div>
+          <label class="label" for="utenti">Utenti colpiti</label>
+          <input id="utenti" type="number" min="0" formControlName="utentiImpattati" class="input" />
+        </div>
+
+        <label class="flex cursor-pointer items-center gap-3">
+          <input type="checkbox" formControlName="datiPersonaliCoinvolti" class="h-4 w-4 accent-accento" />
+          Dati personali coinvolti
+        </label>
+        <label class="flex cursor-pointer items-center gap-3">
+          <input type="checkbox" formControlName="datiPagamentoCoinvolti" class="h-4 w-4 accent-accento" />
+          Dati di pagamento coinvolti
+        </label>
+      </div>
+
+      <div class="mt-8 border-t border-filo pt-6">
+        <button type="submit" [disabled]="invio()" class="btn-primary">
+          <ng-icon [name]="invio() ? 'lucideLoaderCircle' : 'lucidePlus'" [class.animate-spin]="invio()" aria-hidden="true" />
+          {{ invio() ? 'Valutazione in corso…' : 'Registra e valuta' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Criteri di significatività dichiarati (dal database) -->
+    <aside class="pannello">
+      <h2 class="titolo-sezione">Quando è significativo</h2>
+      <p class="mt-1 text-sm text-tenue">Basta che una di queste regole sia soddisfatta.</p>
+      <dl class="mt-4 space-y-3 text-sm">
+        @for (r of regole(); track r.codice) {
+          <div class="grid grid-cols-[2rem_1fr]">
+            <dt class="font-bold text-accento">{{ r.codice }}</dt>
+            <dd>{{ r.descrizione }}</dd>
+          </div>
+        }
+      </dl>
+    </aside>
+  </div>
+}

@@ -1,0 +1,94 @@
+<a [routerLink]="['/incidenti', id()]" class="link text-sm"><ng-icon name="lucideArrowLeft" aria-hidden="true" />Torna all'incidente</a>
+
+<header class="mt-4">
+  <p class="codice">{{ dettaglio()?.incidente?.codice }}, art. 25, comma 5, {{ info().lettera }}</p>
+  <h1 class="titolo-pagina mt-1">{{ info().etichetta }}</h1>
+  <p class="mt-1 max-w-2xl text-tenue">
+    I dati sono ripresi dal documento precedente. I campi segnati con
+    <span class="text-red-700">*</span> sono obbligatori per questo adempimento.
+  </p>
+</header>
+
+<div class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_16rem]">
+  <div class="pannello">
+    @if (bloccato()) {
+      <div class="alert-ok mb-6"><ng-icon name="lucideCircleCheck" aria-hidden="true" /><span>Documento già inviato: non è più modificabile e viene mostrato in sola lettura.</span></div>
+    } @else if (precedenteMancante(); as prec) {
+      <div class="alert-warn mb-6"><ng-icon name="lucideTriangleAlert" aria-hidden="true" /><span>Puoi salvare la bozza, ma potrai inviarla solo dopo aver inviato: {{ prec }}.</span></div>
+    }
+
+    @if (errore(); as msg) {
+      <div class="alert-error mb-6"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
+    }
+    @if (messaggio(); as msg) {
+      <div class="alert-ok mb-6"><ng-icon name="lucideCircleCheck" aria-hidden="true" /><span>{{ msg }}</span></div>
+    }
+
+    @if (obbligatori().has('classificazioneCodice')) {
+      <div class="mb-6 border-b border-filo pb-6">
+        <p class="label obbligatorio">Classificazione TC-ACN</p>
+        @if (classificazione(); as c) {
+          <p>{{ c }}</p>
+          <p class="text-sm text-tenue">Ripresa in automatico dalla classificazione attuale dell'incidente.</p>
+        } @else {
+          <p class="esito-danger">Mancante: classifica l'incidente dalla sua pagina prima dell'invio.</p>
+        }
+      </div>
+    }
+
+    <form [formGroup]="form" class="space-y-6">
+      @for (c of campi; track c.nome) {
+        <div>
+          <label class="label" [for]="c.nome" [class.obbligatorio]="obbligatorio(c)">{{ c.etichetta }}</label>
+          <p class="aiuto">{{ c.aiuto }}</p>
+          @switch (c.tipo) {
+            @case ('area') {
+              <textarea [id]="c.nome" [formControlName]="c.nome" rows="3" class="input"
+                        [class.input-errore]="evidenziato(c)"></textarea>
+            }
+            @default {
+              <select [id]="c.nome" [formControlName]="c.nome" class="input sm:w-72"
+                      [class.input-errore]="evidenziato(c)">
+                <option [ngValue]="null">—</option>
+                @for (o of opzioniDi(c); track o.valore) {
+                  <option [value]="o.valore">{{ o.etichetta }}</option>
+                }
+              </select>
+            }
+          }
+        </div>
+      }
+    </form>
+
+    @if (!bloccato()) {
+      <div class="mt-8 flex flex-wrap gap-3 border-t border-filo pt-6">
+        <button type="button" (click)="invia()" [disabled]="lavoro()" class="btn-primary">
+          <ng-icon [name]="lavoro() ? 'lucideLoaderCircle' : 'lucideSend'" [class.animate-spin]="lavoro()" aria-hidden="true" />
+          {{ lavoro() ? 'Invio in corso…' : 'Valida e invia' }}
+        </button>
+        <button type="button" (click)="salvaBozza()" [disabled]="lavoro()" class="btn-secondary"><ng-icon name="lucideSave" aria-hidden="true" />Salva bozza</button>
+      </div>
+    }
+  </div>
+
+  <!-- Promemoria dei campi obbligatori -->
+  <aside class="pannello lg:sticky lg:top-6">
+    <h2 class="font-semibold">Campi obbligatori</h2>
+    <ul class="mt-3 space-y-1.5 text-sm">
+      @for (c of campi; track c.nome) {
+        @if (obbligatorio(c)) {
+          <li class="flex gap-2">
+            <ng-icon class="mt-[3px] shrink-0 text-base"
+                     [name]="evidenziato(c) ? 'lucideCircleAlert' : form.controls[c.nome].value ? 'lucideCheck' : 'lucideCircle'"
+                     [class]="evidenziato(c) ? 'text-red-700' : form.controls[c.nome].value ? 'text-ok' : 'text-[#b9c0ca]'"
+                     aria-hidden="true" />
+            <span [class.text-red-700]="evidenziato(c)">{{ c.etichetta }}</span>
+          </li>
+        }
+      }
+    </ul>
+    <p class="mt-4 border-t border-filo pt-4 text-sm text-tenue">
+      Con l'invio il documento viene sigillato con un'impronta SHA-256 e non si può più modificare.
+    </p>
+  </aside>
+</div>

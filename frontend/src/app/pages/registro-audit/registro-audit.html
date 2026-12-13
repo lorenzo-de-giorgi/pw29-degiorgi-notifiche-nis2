@@ -1,0 +1,38 @@
+<header class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="titolo-pagina">Registro di audit</h1>
+    <p class="mt-1 text-tenue">Ogni operazione su incidenti e documenti, con l'utente e l'ora.</p>
+  </div>
+  <div class="w-full sm:w-72">
+    <label class="sr-only" for="filtro-audit">Filtra il registro</label>
+    <input id="filtro-audit" type="search" placeholder="Filtra per azione, utente, entità" [value]="filtro()"
+           (input)="filtro.set($any($event.target).value)" class="input" />
+  </div>
+</header>
+
+@if (errore(); as msg) {
+  <div class="alert-error mt-6"><ng-icon name="lucideCircleAlert" aria-hidden="true" /><span class="alert-testo">{{ msg }}</span></div>
+}
+
+<div class="pannello mt-6 overflow-x-auto p-0">
+  @if (filtrati().length) {
+    <table class="tabella">
+      <thead>
+        <tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Entità</th><th>Dettaglio</th></tr>
+      </thead>
+      <tbody>
+        @for (e of filtrati(); track e.id) {
+          <tr class="align-top">
+            <td class="whitespace-nowrap text-tenue">{{ e.istante | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td class="whitespace-nowrap">{{ e.utente }}</td>
+            <td class="whitespace-nowrap font-semibold">{{ e.azione }}</td>
+            <td class="whitespace-nowrap">{{ e.entita }}{{ e.entitaId !== null ? ' ' + e.entitaId : '' }}</td>
+            <td class="break-all text-sm text-tenue">{{ e.dettaglio ?? '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="p-6 text-tenue">{{ eventi().length ? 'Nessun evento corrisponde al filtro.' : 'Nessun evento registrato.' }}</p>
+  }
+</div>

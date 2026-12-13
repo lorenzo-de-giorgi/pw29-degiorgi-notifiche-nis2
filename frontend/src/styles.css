@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Tema: grigi freddi e il blu di Designers Italia (#0066CC) per le
+   azioni. Verde, ambra e rosso sono riservati agli stati: inviato,
+   in ritardo o vicino alla scadenza, scaduto o mancante.
+   Titillium Web è il carattere dei servizi digitali della PA.
+   ------------------------------------------------------------------ */
+@theme {
+  --font-sans: "Titillium Web", ui-sans-serif, system-ui, sans-serif;
+  --color-accento: #0066cc;
+  --color-accento-scura: #004c99;
+  --color-accento-chiara: #e8f1fb;
+  --color-ok: #1a7f4b;
+  --color-ok-chiaro: #e9f5ee;
+  --color-inchiostro: #1b1f24;
+  --color-tenue: #5b6573;
+  --color-filo: #d9dde3;
+  --color-fondo: #f4f5f7;
+}
+
+@layer base {
+  body {
+    @apply bg-fondo font-sans text-[15px] leading-relaxed text-inchiostro antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    @apply outline-2 outline-offset-2 outline-accento;
+  }
+}
+
+@layer components {
+  .pannello {
+    @apply rounded border border-filo bg-white p-6;
+  }
+  .titolo-pagina {
+    @apply text-[26px] leading-tight font-bold;
+  }
+  .titolo-sezione {
+    @apply text-lg font-semibold;
+  }
+  .codice {
+    @apply text-sm text-tenue;
+  }
+  .hash {
+    @apply font-mono text-xs text-tenue;
+  }
+  .link {
+    @apply inline-flex items-center gap-1.5 font-semibold text-accento underline-offset-2 hover:underline;
+  }
+
+  .btn-primary, .btn-secondary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded px-4 font-semibold transition-colors
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary ng-icon, .btn-secondary ng-icon {
+    @apply -ml-0.5 text-[18px];
+  }
+  .btn-primary {
+    @apply bg-accento text-white hover:bg-accento-scura;
+  }
+  .btn-secondary {
+    @apply border border-[#b9c0ca] bg-white text-inchiostro hover:border-tenue hover:bg-fondo;
+  }
+
+  .label {
+    @apply mb-1 block font-semibold;
+  }
+  .aiuto {
+    @apply mb-1.5 text-sm text-tenue;
+  }
+  .input {
+    @apply block w-full rounded border border-[#b9c0ca] bg-white px-3 py-2 text-inchiostro
+      placeholder:text-[#8a93a0] focus:border-accento focus:outline-none;
+  }
+  .input-errore {
+    @apply border-red-700 bg-red-50/40;
+  }
+  .obbligatorio::after {
+    content: " *";
+    @apply text-red-700;
+  }
+
+  .alert-error, .alert-ok, .alert-warn {
+    @apply flex items-start gap-3 rounded border-l-4 px-4 py-3;
+  }
+  .alert-error ng-icon, .alert-ok ng-icon, .alert-warn ng-icon {
+    @apply mt-[3px] shrink-0 text-[18px];
+  }
+  .alert-error { @apply border-red-700 bg-red-50 text-red-900; }
+  .alert-ok { @apply border-ok bg-ok-chiaro text-[#145c37]; }
+  .alert-warn { @apply border-amber-600 bg-amber-50 text-amber-900; }
+  .alert-testo { @apply whitespace-pre-line; }
+
+  .tabella {
+    @apply w-full text-left;
+  }
+  .tabella thead th {
+    @apply border-b border-filo px-4 py-2 text-sm font-semibold text-tenue;
+  }
+  .tabella tbody td {
+    @apply border-b border-filo/70 px-4 py-3;
+  }
+  .tabella tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* Esiti scritti come testo colorato, senza "pillole" */
+  .esito-ok { @apply font-semibold text-ok; }
+  .esito-warn { @apply font-semibold text-amber-700; }
+  .esito-danger { @apply font-semibold text-red-700; }
+  .esito-muted { @apply text-tenue; }
+}
