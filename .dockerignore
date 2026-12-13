@@ -5,3 +5,7 @@ docs/
 .idea/
 .vscode/
 *.md
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+src/main/resources/static/
