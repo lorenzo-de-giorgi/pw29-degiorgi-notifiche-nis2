@@ -80,7 +80,7 @@
           <li class="flex gap-2">
             <ng-icon class="mt-[3px] shrink-0 text-base"
                      [name]="evidenziato(c) ? 'lucideCircleAlert' : form.controls[c.nome].value ? 'lucideCheck' : 'lucideCircle'"
-                     [class]="evidenziato(c) ? 'text-red-700' : form.controls[c.nome].value ? 'text-ok' : 'text-[#b9c0ca]'"
+                     [color]="evidenziato(c) ? '#b91c1c' : form.controls[c.nome].value ? '#1a7f4b' : '#b9c0ca'"
                      aria-hidden="true" />
             <span [class.text-red-700]="evidenziato(c)">{{ c.etichetta }}</span>
           </li>
